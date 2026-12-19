@@ -39,3 +39,5 @@ frontend/reports/
 .sonarqube/
 
 EventApp_SystemDesign.docx
+docs/
+backend/tests/evals/

@@ -5,26 +5,30 @@ import EventCard from "../components/EventCard";
 import { useAuth } from "../context/AuthContext";
 import { useEvents } from "../context/EventContext";
 import { formatDateTime } from "../utils/formatters";
+import Card from "../components/ui/Card";
+import Button from "../components/ui/Button";
+import Badge from "../components/ui/Badge";
+import Skeleton from "../components/ui/Skeleton";
 
 function EventCollection({ title, subtitle, events, emptyMessage, emptyActionLabel, emptyActionTo }) {
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-2xl font-bold text-white">{title}</h2>
-        <p className="mt-1 text-sm text-textmuted">{subtitle}</p>
+        <h2 className="text-2xl font-bold text-foreground">{title}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
       </div>
 
       {events.length === 0 ? (
-        <div className="glass-panel rounded-[2rem] p-8">
-          <p className="text-sm text-textmuted">{emptyMessage}</p>
+        <Card className="p-8">
+          <p className="text-sm text-muted-foreground">{emptyMessage}</p>
           {emptyActionLabel && emptyActionTo ? (
-            <Link to={emptyActionTo} className="button-secondary mt-5">
+            <Button as={Link} to={emptyActionTo} variant="secondary" className="mt-5">
               {emptyActionLabel}
-            </Link>
+            </Button>
           ) : null}
-        </div>
+        </Card>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
           {events.map((event) => (
             <EventCard key={event.id} event={event} showOwner />
           ))}
@@ -75,79 +79,77 @@ function ProfilePage() {
   const nextRegisteredEvent = registeredEvents[0];
 
   if (loading) {
-    return <div className="glass-panel rounded-[2rem] p-8 text-sm text-textmuted">Loading your profile...</div>;
+    return <Card className="space-y-4 p-8"><Skeleton className="h-6 w-40" /><Skeleton className="h-4 w-64" /><Skeleton className="h-24 w-full" /></Card>;
   }
 
   if (error) {
     return (
-      <div className="glass-panel rounded-[2rem] p-8">
-        <h1 className="text-3xl font-bold text-white">Profile unavailable</h1>
-        <p className="mt-3 text-sm text-textmuted">{error}</p>
-      </div>
+      <Card className="p-8">
+        <h1 className="text-3xl font-bold text-foreground">Profile unavailable</h1>
+        <p className="mt-3 text-sm text-muted-foreground">{error}</p>
+      </Card>
     );
   }
 
   return (
     <div className="space-y-8">
-      <section className="glass-panel rounded-[2.5rem] p-8 sm:p-10">
+      <Card as="section" className="p-6 sm:p-8">
         <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-start">
           <div>
-            <p className="text-xs uppercase tracking-[0.35em] text-accent-light">Your profile</p>
-            <h1 className="mt-3 text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            <p className="text-xs   text-primary">Your profile</p>
+            <h1 className="mt-3 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
               {user?.name ? `Welcome, ${user.name}` : "Event profile"}
             </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-textmuted">
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
               Keep track of the events you host, register for, save, and follow.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/create" className="button-primary">
+              <Button as={Link} to="/create">
                 Create Event
-              </Link>
-              <Link to="/explore" className="button-secondary">
+              </Button>
+              <Button as={Link} to="/explore" variant="secondary">
                 Explore Events
-              </Link>
+              </Button>
             </div>
           </div>
 
-          <div className="rounded-[2rem] border border-white/10 bg-surface p-6">
-            <p className="text-base font-semibold text-white">{user?.name || "Event host"}</p>
-            <p className="mt-1 text-sm text-textmuted">{user?.email}</p>
-            <p className="mt-3 inline-flex rounded-full border border-white/10 bg-field px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-accent-light">
-              {user?.role || "user"}
-            </p>
-            <p className="mt-5 text-sm leading-6 text-textmuted">
+          <div className="rounded-xl border border-border bg-card p-6">
+            <p className="text-base font-semibold text-foreground">{user?.name || "Event host"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{user?.email}</p>
+            <div className="mt-3"><Badge variant="outline">{user?.role || "user"}</Badge></div>
+            <p className="mt-5 text-sm leading-6 text-muted-foreground">
               Manage your hosted events, keep an eye on upcoming registrations, and jump back into saved plans anytime.
             </p>
           </div>
         </div>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          <div className="rounded-2xl border border-white/10 bg-field px-4 py-5">
-            <p className="text-xs uppercase tracking-[0.24em] text-textmuted">Hosted Events</p>
-            <p className="mt-3 text-3xl font-bold text-white">{createdEvents.length}</p>
+          <div className="rounded-xl border border-border bg-secondary px-4 py-5">
+            <p className="text-xs   text-muted-foreground">Hosted Events</p>
+            <p className="mt-3 text-3xl font-bold text-foreground">{createdEvents.length}</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-field px-4 py-5">
-            <p className="text-xs uppercase tracking-[0.24em] text-textmuted">Registered Events</p>
-            <p className="mt-3 text-3xl font-bold text-white">{registeredEvents.length}</p>
+          <div className="rounded-xl border border-border bg-secondary px-4 py-5">
+            <p className="text-xs   text-muted-foreground">Registered Events</p>
+            <p className="mt-3 text-3xl font-bold text-foreground">{registeredEvents.length}</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-field px-4 py-5">
-            <p className="text-xs uppercase tracking-[0.24em] text-textmuted">Saved Events</p>
-            <p className="mt-3 text-3xl font-bold text-white">{savedEvents.length}</p>
+          <div className="rounded-xl border border-border bg-secondary px-4 py-5">
+            <p className="text-xs   text-muted-foreground">Saved Events</p>
+            <p className="mt-3 text-3xl font-bold text-foreground">{savedEvents.length}</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-field px-4 py-5">
-            <p className="text-xs uppercase tracking-[0.24em] text-textmuted">Next Hosted</p>
-            <p className="mt-3 text-sm font-medium leading-6 text-white">
+          <div className="rounded-xl border border-border bg-secondary px-4 py-5">
+            <p className="text-xs   text-muted-foreground">Next Hosted</p>
+            <p className="mt-3 text-sm font-medium leading-6 text-foreground">
               {nextHostedEvent ? formatDateTime(nextHostedEvent.date, nextHostedEvent.time) : "No hosted events yet"}
             </p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-field px-4 py-5">
-            <p className="text-xs uppercase tracking-[0.24em] text-textmuted">Next Attending</p>
-            <p className="mt-3 text-sm font-medium leading-6 text-white">
+          <div className="rounded-xl border border-border bg-secondary px-4 py-5">
+            <p className="text-xs   text-muted-foreground">Next Attending</p>
+            <p className="mt-3 text-sm font-medium leading-6 text-foreground">
               {nextRegisteredEvent ? formatDateTime(nextRegisteredEvent.date, nextRegisteredEvent.time) : "No registrations yet"}
             </p>
           </div>
         </div>
-      </section>
+      </Card>
 
       <EventCollection
         title="Hosted events"

@@ -84,16 +84,14 @@ export function EventProvider({ children }) {
 
   async function createEvent(payload) {
     const { data } = await axiosClient.post("/api/events", payload);
-    await fetchEvents(activeFilters);
-    await fetchMyEvents();
+    await Promise.allSettled([fetchEvents(activeFilters), fetchMyEvents()]);
     return data;
   }
 
   async function updateEvent(eventId, payload) {
     const { data } = await axiosClient.put(`/api/events/${eventId}`, payload);
     syncEventInCollections(data);
-    await fetchEvents(activeFilters);
-    await fetchMyEvents();
+    await Promise.allSettled([fetchEvents(activeFilters), fetchMyEvents()]);
     return data;
   }
 

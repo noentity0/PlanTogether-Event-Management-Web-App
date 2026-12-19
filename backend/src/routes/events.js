@@ -9,49 +9,10 @@ const ApiError = require("../utils/apiError");
 const { nowUtc, parseEventDateTime } = require("../utils/date");
 const { deriveDisplayName, serializeEvent } = require("../utils/formatters");
 const { validateCommentPayload, validateEventPayload } = require("../utils/validation");
+const { buildEventFilters } = require("../services/eventQueries");
+const { deleteEventImage } = require("../services/cloudinary");
 
 const router = express.Router();
-
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function buildEventFilters(query) {
-  const conditions = [];
-  const search = typeof query.search === "string" ? query.search.trim() : "";
-  const category = typeof query.category === "string" ? query.category.trim() : "";
-  const includePast =
-    query.include_past === true ||
-    query.include_past === "true" ||
-    query.include_past === "1";
-
-  if (!includePast) {
-    conditions.push({
-      $or: [{ starts_at: { $gte: nowUtc() } }, { startsAt: { $gte: nowUtc() } }],
-    });
-  }
-
-  if (search) {
-    const regex = new RegExp(escapeRegex(search), "i");
-    conditions.push({
-      $or: [{ title: regex }, { description: regex }, { location: regex }],
-    });
-  }
-
-  if (category && category !== "All") {
-    conditions.push({ category });
-  }
-
-  if (conditions.length === 0) {
-    return {};
-  }
-
-  if (conditions.length === 1) {
-    return conditions[0];
-  }
-
-  return { $and: conditions };
-}
 
 function buildUserEntry(user) {
   return {
@@ -121,6 +82,7 @@ function buildEventDocument(payload, startsAt, currentUser) {
     location: payload.location,
     category: payload.category,
     capacity: payload.capacity,
+    ...(payload.image_url ? { image_url: payload.image_url, image_public_id: payload.image_public_id } : {}),
     startsAt,
     createdBy: currentUser._id,
     createdByName: currentUser.name || deriveDisplayName(currentUser.email),
@@ -131,11 +93,24 @@ function buildEventDocument(payload, startsAt, currentUser) {
   };
 }
 
+function ensureImageBelongsToUser(payload, user) {
+  if (!payload.image_public_id) return;
+  const expectedPrefix = `plantogether/events/${user._id.toString()}/`;
+  if (!payload.image_public_id.startsWith(expectedPrefix)) throw new ApiError(400, "Choose an image you uploaded for this account");
+}
+
+async function removeImageBestEffort(publicId) {
+  if (!publicId) return;
+  try { await deleteEventImage(publicId); }
+  catch (error) { console.error("event_image_cleanup_failed", error.message); }
+}
+
 router.post(
   "/",
   requireAuth,
   asyncHandler(async (req, res) => {
     const payload = validateEventPayload(req.body);
+    ensureImageBelongsToUser(payload, req.currentUser);
     let startsAt;
 
     try {
@@ -236,6 +211,7 @@ router.put(
     }
 
     const payload = validateEventPayload(req.body);
+    ensureImageBelongsToUser(payload, req.currentUser);
     let startsAt;
 
     try {
@@ -252,6 +228,7 @@ router.put(
       throw new ApiError(400, "Capacity cannot be lower than the number of registered attendees");
     }
 
+    const previousImagePublicId = event.imagePublicId || event.image_public_id || "";
     event.title = payload.title;
     event.description = payload.description;
     event.date = payload.date;
@@ -260,8 +237,14 @@ router.put(
     event.category = payload.category;
     event.capacity = payload.capacity;
     event.startsAt = startsAt;
+    if (Object.hasOwn(payload, "image_public_id")) {
+      event.image_url = payload.image_url || "";
+      event.imagePublicId = payload.image_public_id || "";
+    }
 
     await event.save();
+    const nextImagePublicId = event.imagePublicId || event.image_public_id || "";
+    if (previousImagePublicId && previousImagePublicId !== nextImagePublicId) await removeImageBestEffort(previousImagePublicId);
 
     res.json(
       serializeEvent(event, req.currentUser, {
@@ -282,6 +265,7 @@ router.delete(
     }
 
     await event.deleteOne();
+    await removeImageBestEffort(event.imagePublicId || event.image_public_id);
     res.status(204).send();
   })
 );

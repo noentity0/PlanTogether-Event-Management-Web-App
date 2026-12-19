@@ -1,23 +1,37 @@
 /** @type {import('tailwindcss').Config} */
+const token = (name) => ({ opacityValue }) => {
+  const opacity = Number(opacityValue);
+  return opacityValue === undefined || !Number.isFinite(opacity)
+    ? `var(--${name})`
+    : `color-mix(in oklch, var(--${name}) ${opacity * 100}%, transparent)`;
+};
+
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
       colors: {
-        appbg: "#121212",
-        surface: "#1E1E1E",
-        field: "#2A2A2A",
-        accent: "#FF8C00",
-        "accent-light": "#FFA500",
-        textmain: "#FFFFFF",
-        textmuted: "#B0B0B0",
+        background: token("background"), foreground: token("foreground"),
+        card: token("card"), "card-foreground": token("card-foreground"),
+        popover: token("popover"), "popover-foreground": token("popover-foreground"),
+        primary: token("primary"), "primary-foreground": token("primary-foreground"),
+        secondary: token("secondary"), "secondary-foreground": token("secondary-foreground"),
+        muted: token("muted"), "muted-foreground": token("muted-foreground"),
+        accent: token("accent"), "accent-foreground": token("accent-foreground"),
+        destructive: token("destructive"), "destructive-foreground": token("destructive-foreground"),
+        border: token("border"), input: token("input"), ring: token("ring"),
+        appbg: "var(--background)", surface: "var(--card)", field: "var(--secondary)",
+        "accent-light": "var(--primary)", textmain: "var(--foreground)", textmuted: "var(--muted-foreground)",
       },
       boxShadow: {
-        soft: "0 18px 70px rgba(0, 0, 0, 0.35)",
+        xs: "var(--shadow-xs)", sm: "var(--shadow-sm)", md: "var(--shadow-md)", lg: "var(--shadow-lg)",
+        soft: "var(--shadow-md)",
       },
-      backgroundImage: {
-        "hero-mesh":
-          "radial-gradient(circle at top left, rgba(255, 140, 0, 0.18), transparent 28%), radial-gradient(circle at top right, rgba(255, 165, 0, 0.14), transparent 30%), linear-gradient(180deg, #121212 0%, #171717 52%, #121212 100%)",
+      borderRadius: { xl: "var(--radius)", lg: "calc(var(--radius) - 2px)" },
+      fontFamily: {
+        sans: ["Inter", "sans-serif"],
+        mono: ["Geist Mono", "ui-monospace", "monospace"],
       },
     },
   },

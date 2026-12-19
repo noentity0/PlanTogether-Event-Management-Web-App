@@ -1,96 +1,65 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
+import { CalendarDays, LogIn, LogOut, Moon, Plus, Sun, UserRound, Compass } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
-
-const navLinkClass = ({ isActive }) =>
-  `rounded-full px-4 py-2 text-sm transition ${
-    isActive ? "bg-accent text-appbg" : "bg-field text-textmuted hover:bg-[#333333] hover:text-textmain"
-  }`;
+import Button from "./ui/Button";
 
 function Navbar() {
   const { isAuthenticated, logout, user } = useAuth();
   const navigate = useNavigate();
+  const [theme, setTheme] = useState(() => localStorage.getItem("plantogether:theme") || "system");
+
+  useEffect(() => {
+    const applyTheme = () => {
+      const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", dark);
+    };
+    applyTheme();
+    localStorage.setItem("plantogether:theme", theme);
+    if (theme !== "system") return undefined;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", applyTheme);
+    return () => media.removeEventListener("change", applyTheme);
+  }, [theme]);
 
   async function handleLogout() {
     await logout();
     navigate("/");
   }
 
+  const navLinkClass = ({ isActive }) => `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
+
   return (
-    <header className="sticky top-0 z-20 border-b border-white/10 bg-appbg/95">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-light text-lg font-bold text-appbg">
-            P
-          </div>
-          <div>
-            <p className="text-lg font-bold tracking-tight text-white" style={{ fontFamily: '"Space Grotesk", sans-serif' }}>
-              PlanTogether
-            </p>
-            <p className="text-xs uppercase tracking-[0.3em] text-textmuted">Create. Discover. Gather.</p>
-          </div>
+    <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-md">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"><CalendarDays size={18} /></span>
+          <span><span className="block text-sm font-bold tracking-tight text-foreground">PlanTogether</span><span className="hidden text-xs text-muted-foreground sm:block">Gather around what matters</span></span>
         </Link>
 
-        <nav className="hidden items-center gap-2 md:flex">
-          <NavLink to="/" className={navLinkClass}>
-            Home
-          </NavLink>
-          <NavLink to="/explore" className={navLinkClass}>
-            Explore
-          </NavLink>
-          {isAuthenticated && (
-            <>
-              <NavLink to="/create" className={navLinkClass}>
-                Create Event
-              </NavLink>
-              <NavLink to="/profile" className={navLinkClass}>
-                Profile
-              </NavLink>
-            </>
-          )}
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+          <NavLink to="/" className={navLinkClass}>Home</NavLink>
+          <NavLink to="/explore" className={navLinkClass}><Compass size={15} />Explore</NavLink>
+          {isAuthenticated && <NavLink to="/create" className={navLinkClass}><Plus size={15} />Create</NavLink>}
+          {isAuthenticated && <NavLink to="/profile" className={navLinkClass}><UserRound size={15} />Profile</NavLink>}
         </nav>
 
-        <div className="flex items-center gap-3">
-          {isAuthenticated ? (
-            <>
-              <div className="hidden rounded-full border border-white/10 bg-field px-4 py-2 text-sm text-textmuted sm:block">
-                {user?.name || user?.email}
-              </div>
-              <button type="button" onClick={handleLogout} className="button-secondary">
-                Logout
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className="button-secondary">
-                Login
-              </Link>
-              <Link to="/register" className="button-primary">
-                Get Started
-              </Link>
-            </>
-          )}
+        <div className="flex items-center gap-2">
+          {isAuthenticated && <span className="hidden max-w-36 truncate text-sm text-muted-foreground lg:block">{user?.name || user?.email}</span>}
+          <Button variant="ghost" size="sm" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title="Toggle light and dark theme" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} className="h-9 w-9 px-0">
+            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+          </Button>
+          {isAuthenticated ? <Button variant="secondary" size="sm" onClick={handleLogout} className="hidden sm:inline-flex"><LogOut size={15} />Logout</Button> : <><Button as={Link} to="/login" variant="secondary" size="sm"><LogIn size={15} />Login</Button><Button as={Link} to="/register" size="sm" className="hidden sm:inline-flex">Get started</Button></>}
         </div>
       </div>
-
-      <div className="mx-auto flex w-full max-w-7xl gap-2 overflow-x-auto px-4 pb-4 md:hidden sm:px-6 lg:px-8">
-        <NavLink to="/" className={navLinkClass}>
-          Home
-        </NavLink>
-        <NavLink to="/explore" className={navLinkClass}>
-          Explore
-        </NavLink>
-        {isAuthenticated && (
-          <>
-            <NavLink to="/create" className={navLinkClass}>
-              Create
-            </NavLink>
-            <NavLink to="/profile" className={navLinkClass}>
-              Profile
-            </NavLink>
-          </>
-        )}
-      </div>
+      <nav aria-label="Mobile navigation" className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+        <NavLink to="/" className={navLinkClass}>Home</NavLink>
+        <NavLink to="/explore" className={navLinkClass}><Compass size={15} />Explore</NavLink>
+        {isAuthenticated && <NavLink to="/create" className={navLinkClass}><Plus size={15} />Create</NavLink>}
+        {isAuthenticated && <NavLink to="/profile" className={navLinkClass}><UserRound size={15} />Profile</NavLink>}
+        {isAuthenticated && <button type="button" onClick={handleLogout} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground"><LogOut size={15} />Logout</button>}
+      </nav>
     </header>
   );
 }

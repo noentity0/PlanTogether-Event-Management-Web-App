@@ -2,19 +2,6 @@
 
 PlanTogether is a full-stack event management web application built for discovering, hosting, and managing upcoming events. Users can create accounts, publish events, browse future events, register for events, save events, comment on them, and manage their own hosted listings from a personal profile.
 
-## Website Theme
-
-The website uses a modern dark event-platform theme:
-
-- dark charcoal background
-- orange accent color palette
-- glass-panel card styling
-- rounded card-heavy UI
-- responsive layout for desktop and mobile
-- simple social interaction flow around each event
-
-The overall design direction is meant to feel like a modern event discovery platform rather than a plain admin dashboard.
-
 ## Technologies Used
 
 ### Frontend
@@ -25,6 +12,7 @@ The overall design direction is meant to feel like a modern event discovery plat
 - Axios
 - Context API
 - Tailwind CSS
+- Lucide React icons
 
 ### Backend
 
@@ -34,8 +22,35 @@ The overall design direction is meant to feel like a modern event discovery plat
 - Mongoose
 - JSON Web Token
 - BcryptJS
+- Cloudinary
+- OpenAI-compatible chat completions client
+- Zod request and tool validation
 
 ## Main Features
+
+### Event cover images
+
+Authenticated hosts can add an optional JPG, PNG, or WebP cover image (up to 5 MB) while creating or editing an event. Images are uploaded by the backend to Cloudinary, and event listings show the cover with the description revealed on hover or keyboard focus. Cloudinary credentials stay in the backend environment; see `backend/.env.example` for the variable names.
+
+### AI Event Assistant
+
+The floating assistant is available to signed-in users. It can search upcoming events, answer questions using event records, and prepare editable event drafts. Users can also ask about their own registrations and saved events.
+
+- Existing-event questions use read-only tools backed by MongoDB; the model cannot write to the database.
+- Drafts are validated and returned to the user. The assistant places them in the normal create form, where the user can review and explicitly publish.
+- Guests who open the widget are prompted to sign in or register. `POST /api/assistant` also requires authentication.
+- The backend validates chat and tool arguments, rate-limits requests, bounds model tool calls, and excludes email fields from assistant context and event cards.
+- Configure `LLM_API_KEY`, `LLM_BASE_URL`, and `LLM_MODEL` in the backend environment. The API key belongs only in backend environment settings and must never be added to frontend variables or committed files.
+
+Assistant architecture:
+
+```text
+React chat widget -> POST /api/assistant -> required session auth + request limits
+                                      -> validated tool-calling loop
+                                      -> read event tools -> MongoDB
+                                      -> draft proposal (no database write)
+Draft -> normal authenticated Create Event form -> user reviews and publishes
+```
 
 ### 1. Authentication
 
@@ -44,7 +59,7 @@ Users can register and log in securely.
 Implemented with:
 
 - JWT-based authentication
-- hashed passwords using Bcrypt
+- hashed passwords using BcryptJS
 - secure httpOnly cookie-based session storage
 - backend token verification on app load
 - logout endpoint that clears the auth cookie
@@ -242,14 +257,16 @@ Some features are important to explain clearly because the behavior is not obvio
 ## Project Structure
 
 ```text
-EventWeb/
+PlanTogether-Event-Management-Web-App/
 |-- backend/
 |   |-- src/
 |   |   |-- config/
 |   |   |-- middleware/
 |   |   |-- models/
 |   |   |-- routes/
+|   |   |-- services/
 |   |   `-- utils/
+|   |-- tests/
 |   `-- package.json
 |-- frontend/
 |   |-- src/
@@ -259,17 +276,25 @@ EventWeb/
 |   |   |-- data/
 |   |   |-- pages/
 |   |   `-- utils/
+|   |-- tests/
 |   `-- package.json
+|-- docker-compose.yml
 `-- README.md
 ```
 
 ## Backend Setup
 
-```bash
+```powershell
 cd backend
-copy .env.example .env
+Copy-Item .env.example .env
 npm install
 npm run dev
+```
+
+Run MongoDB separately, or create `backend/.env` and start the full stack from the project root with Docker Compose:
+
+```powershell
+docker compose up --build
 ```
 
 Backend environment variables are defined in `backend/.env`:
@@ -285,6 +310,12 @@ PORT=8001
 COOKIE_SECURE=false
 COOKIE_SAMESITE=lax
 ADMIN_EMAILS=admin@example.com
+LLM_API_KEY=
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_MODEL=
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
 ```
 
 `ADMIN_EMAILS` is a comma-separated allowlist. Users who register with one of those emails receive the `admin` role; all other users receive the default `user` role.
@@ -293,7 +324,7 @@ JWTs are stored in an httpOnly cookie named `plantogether_access_token`. Use `CO
 
 ## Frontend Setup
 
-```bash
+```powershell
 cd frontend
 npm install
 npm run dev
@@ -317,6 +348,8 @@ VITE_BACKEND_URL=http://localhost:8001
 ### Events
 
 - `POST /api/events`
+- `POST /api/uploads/event-image` (authenticated, multipart form field: `image`)
+- `DELETE /api/uploads/event-image` (authenticated, JSON body: `public_id`)
 - `GET /api/events`
 - `GET /api/events/{event_id}`
 - `PUT /api/events/{event_id}`
@@ -335,6 +368,10 @@ VITE_BACKEND_URL=http://localhost:8001
 
 - `GET /api/admin/users` - admin-only list of registered users
 
+### AI assistant
+
+- `POST /api/assistant` - authenticated; accepts 1 to 10 messages of up to 1000 characters each
+
 ## Notes
 
 - `GET /api/events` supports `search`, `category`, and `include_past` query params.
@@ -343,39 +380,46 @@ VITE_BACKEND_URL=http://localhost:8001
 
 ## Security Notes
 
-- Passwords are hashed with Bcrypt before storing them in MongoDB.
+- Passwords are hashed with BcryptJS before storing them in MongoDB.
 - JWTs are sent through the `plantogether_access_token` httpOnly cookie instead of frontend `localStorage`.
 - The frontend uses `withCredentials: true` so the browser sends the cookie with API requests.
 - CORS is restricted to the configured `FRONTEND_URL` and local Vite development URL.
 - Admin access is controlled server-side through the stored user `role`; the frontend cannot grant admin privileges.
-
-## Scalability Notes
-
-The project uses a modular Express structure so new modules can be added under `routes`, `models`, `middleware`, and `utils` without changing unrelated features.
-
-For scaling beyond a small deployment:
-
-- use MongoDB Atlas as the production database instead of running MongoDB locally
-- deploy the Express backend on Render using the existing `npm start` command
-- host the React frontend on Vercel, Netlify, or any static hosting provider
-- keep deployment settings in environment variables for MongoDB, JWT, cookies, CORS, and admin emails
-- add Cloudinary later for event listing images and store the image URLs in MongoDB
-- add API rate limiting later to reduce login abuse and repeated heavy requests
-- use a load balancer if the backend needs to run on more than one server instance
-- keep backend code modular so features such as payments, notifications, or image uploads can be added without rewriting the whole app
+- Event ownership, capacity, image uploads, and assistant access are enforced by the backend.
+- Image uploads are limited to 5 MB and the backend checks the file signature before sending images to Cloudinary.
+- Assistant API requests require authentication and are rate-limited. The assistant can prepare drafts but cannot publish events.
 
 ## Future Improvements
 
-These are planned extension points that fit the current architecture but are not required for the current version:
+Possible future additions include:
 
 - use MongoDB Atlas as the production database instead of a local MongoDB container
 - deploy the backend API on Render using the existing `npm start` command
-- add Cloudinary for event listing images, with image URLs stored on each event document
-- extend the event create/edit form so hosts can upload photos for each listing
-- add image validation for file type, file size, and allowed upload count before saving listing media
-- serve optimized image variants from Cloudinary for faster event cards and detail pages
+- add optional features such as payments or notifications
+
+For production deployment, configure MongoDB, JWT, Cloudinary, AI, cookie, and CORS settings through environment variables. The backend can run with `npm start`; the frontend can be built with `npm run build`.
+
+## Tests
+
+Run frontend tests from `frontend/`:
+
+```powershell
+npm test
+```
+
+Run backend unit tests from `backend/`:
+
+```powershell
+npm run test:unit
+```
+
+Run backend API tests from `backend/`:
+
+```powershell
+npm run test:api
+```
 
 ## Verification
 
-- Backend files can be syntax-checked with `node --check` on the `backend/src` entry points
-- Frontend production build may still depend on local Node/Vite permissions in your environment
+- Build the frontend from `frontend/` with `npm run build`.
+- Run the complete backend test suite from `backend/` with `npm test`.

@@ -89,6 +89,29 @@ function validateEventPayload(payload = {}) {
     throw new ApiError(400, "Select a valid category");
   }
 
+  const hasImageFields = Object.hasOwn(payload, "image_url") || Object.hasOwn(payload, "image_public_id");
+  let imageUrl = "";
+  let imagePublicId = "";
+  if (hasImageFields) {
+    const rawUrl = payload.image_url;
+    const rawPublicId = payload.image_public_id;
+    if (rawUrl == null && rawPublicId == null) {
+      imageUrl = "";
+      imagePublicId = "";
+    } else {
+      if (typeof rawUrl !== "string" || typeof rawPublicId !== "string" || rawUrl.length > 2048 || rawPublicId.length > 300) {
+        throw new ApiError(400, "Choose a valid event image");
+      }
+      let parsedImageUrl;
+      try { parsedImageUrl = new URL(rawUrl); } catch { throw new ApiError(400, "Choose a valid event image"); }
+      if (parsedImageUrl.protocol !== "https:" || parsedImageUrl.hostname !== "res.cloudinary.com" || !parsedImageUrl.pathname.includes("/image/upload/") || !rawPublicId.startsWith("plantogether/events/")) {
+        throw new ApiError(400, "Choose a valid event image");
+      }
+      imageUrl = rawUrl;
+      imagePublicId = rawPublicId;
+    }
+  }
+
   let capacity = null;
   if (rawCapacity !== null && rawCapacity !== undefined && rawCapacity !== "") {
     capacity = Number(rawCapacity);
@@ -105,6 +128,7 @@ function validateEventPayload(payload = {}) {
     location,
     category,
     capacity,
+    ...(hasImageFields ? { image_url: imageUrl, image_public_id: imagePublicId } : {}),
   };
 }
 

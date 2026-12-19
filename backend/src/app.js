@@ -7,8 +7,11 @@ const errorHandler = require("./middleware/errorHandler");
 const adminRoutes = require("./routes/admin");
 const authRoutes = require("./routes/auth");
 const eventRoutes = require("./routes/events");
+const assistantRoutes = require("./routes/assistant");
+const uploadRoutes = require("./routes/uploads");
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(
   cors({
@@ -26,6 +29,8 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/assistant", assistantRoutes);
+app.use("/api/uploads", uploadRoutes);
 
 app.use(errorHandler);
 

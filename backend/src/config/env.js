@@ -16,4 +16,10 @@ module.exports = {
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean),
+  llmApiKey: process.env.LLM_API_KEY || "",
+  llmBaseUrl: process.env.LLM_BASE_URL || "https://api.groq.com/openai/v1",
+  llmModel: process.env.LLM_MODEL || "",
+  cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
+  cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || "",
+  cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || "",
 };

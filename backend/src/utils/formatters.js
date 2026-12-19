@@ -85,6 +85,8 @@ function serializeEvent(event, currentUser = null, options = {}) {
     time: event.time,
     location: event.location,
     category: event.category,
+    image_url: event.imageUrl || event.image_url || "",
+    image_public_id: event.imagePublicId || event.image_public_id || "",
     capacity,
     starts_at: event.startsAt || event.starts_at,
     created_by: createdBy,

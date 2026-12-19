@@ -14,8 +14,13 @@ jest.mock("../../src/models/Event", () => ({
   findById: jest.fn(),
 }));
 
+jest.mock("../../src/agent/agent", () => ({
+  runAssistant: jest.fn(),
+}));
+
 const User = require("../../src/models/User");
 const Event = require("../../src/models/Event");
+const { runAssistant } = require("../../src/agent/agent");
 const app = require("../../src/app");
 const { ACCESS_TOKEN_COOKIE, createAccessToken } = require("../../src/utils/security");
 
@@ -119,6 +124,37 @@ describe("backend API", () => {
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual({ detail: "Invalid email or password" });
+  });
+
+  test("POST /api/assistant requires a signed-in user", async () => {
+    const response = await request(app).post("/api/assistant").send({
+      messages: [{ role: "user", content: "Find tech events" }],
+    });
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ detail: "Missing or invalid authorization header" });
+    expect(runAssistant).not.toHaveBeenCalled();
+  });
+
+  test("POST /api/assistant passes a valid request from a signed-in user to the assistant", async () => {
+    const currentUser = buildUser();
+    const token = createAccessToken(currentUser._id.toString(), currentUser.email);
+    const assistantResponse = { reply: "Here are some upcoming tech events.", events: [], draft: null, tools: [] };
+    User.findById.mockReturnValue(execReturning(currentUser));
+    runAssistant.mockResolvedValue(assistantResponse);
+
+    const response = await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ messages: [{ role: "user", content: "Find tech events" }] });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(assistantResponse);
+    expect(runAssistant).toHaveBeenCalledWith(expect.objectContaining({
+      messages: [{ role: "user", content: "Find tech events" }],
+      user: currentUser,
+      today: expect.any(String),
+    }));
   });
 
   test("GET /api/auth/verify returns the current user for a valid token", async () => {

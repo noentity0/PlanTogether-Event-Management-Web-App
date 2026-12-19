@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
+import AssistantWidget from "./components/AssistantWidget";
 import ProtectedRoute from "./components/ProtectedRoute";
 import CreateEventPage from "./pages/CreateEventPage";
 import EditEventPage from "./pages/EditEventPage";
@@ -14,15 +15,10 @@ import RegisterPage from "./pages/RegisterPage";
 
 function App() {
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-[-4rem] top-16 hidden h-48 w-48 rounded-full bg-accent/8 blur-2xl md:block" />
-        <div className="absolute right-[-4rem] top-32 hidden h-56 w-56 rounded-full bg-accent-light/8 blur-2xl lg:block" />
-      </div>
-
+    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       <Navbar />
 
-      <main className="relative mx-auto w-full max-w-7xl px-4 pb-12 pt-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/explore" element={<ExplorePage />} />
@@ -57,6 +53,7 @@ function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
+      <AssistantWidget />
     </div>
   );
 }

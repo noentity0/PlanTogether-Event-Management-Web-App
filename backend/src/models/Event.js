@@ -133,6 +133,17 @@ const eventSchema = new mongoose.Schema(
       required: true,
       enum: ["Music", "Tech", "Sports", "Art", "Food", "Business"],
     },
+    image_url: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+    },
+    image_public_id: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      alias: "imagePublicId",
+    },
     capacity: {
       type: Number,
       default: null,
